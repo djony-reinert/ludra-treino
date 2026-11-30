@@ -10,9 +10,9 @@ Funciona no computador (teclado e mouse) e no celular (tela cheia, deitado, com 
 
 | No computador | No celular |
 |---|---|
-| [![Vídeo no computador](docs/video-desktop.jpg)](docs/video-desktop.mp4) | [![Vídeo no celular](docs/video-celular.jpg)](docs/video-celular.mp4) |
+| [![Prévia no computador](docs/preview-desktop.gif)](docs/video-desktop.mp4) | [![Prévia no celular](docs/preview-celular.gif)](docs/video-celular.mp4) |
 
-(clique na imagem para ver o vídeo · para regravar, veja `tools/video/README.md`)
+As prévias acima são trechos; clique numa delas para abrir o vídeo completo (para regravar os vídeos, veja `tools/video/README.md`).
 
 ## Controles
 
