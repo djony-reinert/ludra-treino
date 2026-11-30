@@ -1,0 +1,200 @@
+/* Treino de Ludra: one dark theme, violet accents like Ludra's waves, orange for warnings. */
+:root{
+ --bg:#0f1219;--panel:#171c26;--panel-2:#1e2532;--line:#2c3442;--line-2:#3a4456;
+ --text:#eef1f6;--muted:#a6afc0;--faint:#7c8699;
+ --accent:#b48cff;--accent-2:#8a5cf0;--accent-soft:#b48cff22;
+ --go:#9fe870;--go-text:#132010;--warn:#ff9a3d;--blue:#4c8dff;--red:#ff4d64;
+ --radius:10px;--gap:clamp(14px,2.2vw,24px);
+ color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+kbd{display:inline-block;min-width:1.7em;text-align:center;font:600 12px/1 Consolas,ui-monospace,monospace;color:var(--text);background:var(--panel-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:4px 6px;margin-right:3px}
+
+/* ---- Header ---- */
+.top{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding:12px max(16px,3vw) 10px;border-bottom:1px solid var(--line)}
+.kicker{display:block;font:600 11px/1.2 Consolas,ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.top h1{margin:0;font:700 clamp(20px,2.6vw,26px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.01em;order:-1}
+
+/* ---- Two columns: setup on the left, the arena on the right ---- */
+.layout{display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr);gap:var(--gap);padding:var(--gap) max(16px,3vw);align-items:start;max-width:1600px;margin:0 auto}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Setup panel ---- */
+.setup{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+@media (max-width:980px){.setup{position:static;max-height:none;overflow:visible}}
+.step h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:700 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;letter-spacing:0}
+.group{margin:8px 0 4px;font:700 12px/1.2 "Segoe UI",system-ui,sans-serif;color:var(--text)}
+.group:first-child{margin-top:0}
+.group small{font-weight:400;color:var(--faint)}
+.drills{display:flex;flex-direction:column;gap:4px}
+.drill{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:9px;background:var(--panel);transition:border-color .15s,background .15s}
+.drill:hover{border-color:var(--line-2);background:var(--panel-2)}
+.drill.on{border-color:var(--accent);background:linear-gradient(90deg,#b48cff1f,transparent 80%),var(--panel)}
+.thumb{width:44px;height:44px;flex:none;border-radius:6px;display:block}
+.thumb.big{width:60px;height:60px}
+.drill-text{display:flex;flex-direction:column;min-width:0}
+.card-title{font-weight:700;font-size:14px;line-height:1.2}
+.drill.on .card-title{color:var(--accent)}
+/* The drill most people train (Zikel): a warm outline and a badge, in its usual place in the list. */
+.drill.featured{border-color:#ffb85c88;box-shadow:inset 3px 0 0 #ffb85c}
+.drill.featured.on{border-color:var(--accent)}
+.badge{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:99px;background:#ffb85c;color:#2a1a05;font-size:10.5px;font-weight:800;letter-spacing:.02em;vertical-align:2px}
+.tags{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.variants{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.variants:empty{display:none}
+.variant{background:var(--panel-2);border:1px solid var(--line-2);border-radius:7px;padding:5px 11px;font-size:12.5px;color:var(--muted)}
+.variant[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#1a1030;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{flex:1 1 auto;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;padding:9px 10px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.chip[aria-checked="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.note{margin:8px 0 0;color:var(--muted);font-size:13px}
+
+/* ---- Play area ---- */
+.play{min-width:0;display:flex;flex-direction:column;gap:10px}
+.now{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+/* The drill being played: one highlighted card (picture, name, summary, variants), set apart from the
+   buttons beside it. */
+.now-card{flex:1 1 420px;min-width:0;display:flex;gap:14px;align-items:flex-start;padding:12px 16px;background:linear-gradient(90deg,#b48cff1a,transparent 70%),var(--panel);border:1px solid var(--accent);border-left-width:4px;border-radius:var(--radius)}
+.now-text{min-width:0;flex:1}
+.now-label{display:inline-block;margin-bottom:4px;padding:1px 8px;border-radius:99px;background:var(--accent);color:#1a1030;font:800 10.5px/1.6 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.now-card .thumb.big{width:64px;height:64px;margin-top:2px}
+.now h2{margin:3px 0 2px;font:700 22px/1.15 Georgia,"Times New Roman",serif}
+.now p{margin:0;color:var(--muted);font-size:14px;max-width:75ch}
+.actions{display:flex;gap:8px;align-items:stretch}
+/* Every control in the row grows to the same height (the camera box's button included). */
+.actions>*{display:flex}
+.actions button,.settings summary{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.settings summary{height:100%}
+.ghost{color:var(--text)}
+.primary{background:var(--go);color:var(--go-text);border:0;border-radius:8px;padding:11px 22px;font-weight:700}
+.primary:hover{filter:brightness(1.06)}
+.ghost{background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:10px 16px;font-weight:600}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;font-size:13.5px}
+.you{font-size:13.5px;color:var(--muted)}
+.you b{display:inline-block;margin-left:4px;padding:2px 9px;border-radius:99px;background:#9fe87022;border:1px solid #9fe87088;color:var(--go)}
+.boss{display:flex;align-items:center;gap:8px;font-weight:700}
+#clock{min-width:4.5em;font-variant-numeric:tabular-nums}
+.hp{display:inline-block;width:140px;height:7px;background:#3a2f4d;border-radius:4px;overflow:hidden}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#b48cff,#e0a3ff)}
+.score{color:var(--muted);font-variant-numeric:tabular-nums}
+.status{display:grid;gap:4px}
+.msg{margin:0;min-height:2.9em;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 var(--radius) var(--radius) 0;font-size:15.5px;font-weight:600;color:#f3ecff}
+.skill{margin:0;color:var(--faint);font:12.5px/1.4 Consolas,ui-monospace,monospace}
+
+/* ---- Arena and its overlays ---- */
+.arena{position:relative;background:#c8d5e0;overflow:hidden;border-radius:var(--radius);border:1px solid var(--line)}
+.arena canvas{width:100%;height:auto;display:block;touch-action:none}
+.arena:fullscreen{border-radius:0;background:#000}
+.arena:fullscreen canvas{width:100%;height:100%;object-fit:contain}
+#overlay{display:none;position:absolute;left:18px;top:14px;right:18px;color:#141c26;font-weight:600;white-space:pre-line;pointer-events:none;text-shadow:0 0 5px #fff,0 0 5px #fff}
+.arena:fullscreen #overlay{display:block}
+#rw,#pause{display:none;position:absolute;bottom:14px;background:#141c26cc;color:#ffd97a;font:600 14px Consolas,monospace;padding:7px 12px;border-radius:6px;pointer-events:none}
+#rw{right:14px}#pause{left:14px}
+#rw.on,#pause.on{display:block}
+#ready{display:none;position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:92%;background:#141c26e6;color:var(--go);font:600 15px "Segoe UI",sans-serif;padding:9px 16px;border-radius:8px;border:1px solid #9fe87088;text-align:center;pointer-events:none}
+#ready.on{display:block}
+#ready span{display:block;color:#c5cada;font-weight:400;font-size:13px;margin-top:2px}
+#cast{display:none;position:absolute;left:50%;bottom:74px;width:300px;max-width:80%;height:22px;transform:translateX(-50%);background:#0b0d14e6;border:1px solid #6b7083;border-radius:3px;overflow:hidden;pointer-events:none;font:600 14px "Segoe UI",sans-serif;color:#fff}
+#cast.on{display:block}
+#castFill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#e23b1f,#ff8a3d)}
+#castName,#castLeft{position:absolute;top:2px;text-shadow:0 1px 2px #000}
+#castName{left:0;right:0;text-align:center}
+#castLeft{right:8px;font-variant-numeric:tabular-nums}
+#verdict{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,86%);max-height:94%;overflow:auto;background:#10141ef2;border:2px solid #e5484d;border-radius:12px;padding:12px 18px;color:#eef1f6;font:13.5px/1.4 "Segoe UI",sans-serif;text-align:center;box-shadow:0 12px 40px #000a}
+#verdict.on{display:block}
+#verdict.win{border-color:#3fd26b}
+#verdict h2{margin:0 0 4px;font-size:21px;color:#ff6b6f}
+#verdict.win h2{color:#5be08a}
+#verdict p{margin:6px 0}
+#verdictWhy{font-weight:600}
+#verdictTip{background:#1c2536;border-radius:8px;padding:7px 11px;color:#ffe9a8;text-align:left}
+#verdictKeys{color:#aab3c5;font-size:12.5px}
+#verdictKeys b{color:#fff;background:#2b3345;border-radius:4px;padding:1px 7px}
+#guides{display:none;gap:10px;justify-content:center;margin-top:4px;flex-wrap:wrap}
+#guides.on{display:flex}
+#guides figure{margin:0}
+#guides canvas{display:block;width:200px;max-width:40vw;height:auto;aspect-ratio:1;background:#0b1030;border-radius:6px}
+#guides figcaption{color:#aab3c5;font-size:11px;margin-top:2px}
+#guideText{display:none;color:#cfe1ff;font-weight:600;min-height:2.7em;font-size:12px;white-space:pre-line}
+#guideText.on{display:block}
+
+/* ---- Phones: the full-screen game (src/touch.js) ---- */
+#pad{display:none}
+.arena.full{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:1000;border:0;border-radius:0;background:#000}
+/* Held upright: draw the game turned to landscape. */
+/* Size and the landscape turn are set by src/touch.js from the visible area. */
+.arena.full.rotated{transform-origin:top left}
+.arena.full canvas{width:100%;height:100%}
+.arena.full #overlay{display:block;left:calc(12px + env(safe-area-inset-left,0px));top:10px;right:auto;max-width:52%;font-size:12px;line-height:1.3}
+.arena.full #pad{display:block;position:absolute;inset:0;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none}
+body.playing{overflow:hidden}
+#stickZone{position:absolute;left:env(safe-area-inset-left,0px);bottom:0;width:45%;height:78%;touch-action:none}
+#stickBase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#ffffff1f;border:2px solid #ffffff55;display:none;pointer-events:none}
+#stickBase.on{display:block}
+#stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0006}
+.hint-move{position:absolute;left:24px;bottom:22px;color:#ffffffaa;font:600 12px "Segoe UI",sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+#lookZone{position:absolute;right:0;bottom:0;width:55%;height:78%;touch-action:none}
+.pad-actions{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:scale(var(--pad-scale,1));transform-origin:bottom right;display:grid;grid-template-columns:auto auto;grid-template-areas:"q big" "s big";gap:10px;align-items:center}
+.pad-actions [data-key=KeyQ]{grid-area:q}.pad-actions [data-key=ShiftLeft]{grid-area:s}.pad-actions .big{grid-area:big}
+.pad-top{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:6px;transform:scale(var(--pad-scale,1));transform-origin:top right}
+.pad-btn{touch-action:none;user-select:none;-webkit-user-select:none;width:66px;height:66px;border-radius:50%;background:#141c26b3;border:2px solid #ffffff66;color:#fff;font:700 13px "Segoe UI",sans-serif;padding:0}
+.pad-btn.big{width:92px;height:92px;font-size:16px;background:#2d6b4fcc;border-color:#9fe870}
+.pad-btn.small{width:auto;height:36px;border-radius:18px;padding:0 12px;font-size:12px}
+.pad-btn:active{background:#ffffff40}
+.arena.full #ready{top:auto;bottom:120px;font-size:13px}
+
+/* ---- Help ---- */
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px}
+.card h3{margin:0 0 8px;font:700 12px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.keys{margin:0;display:grid;gap:7px}
+.keys div{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:10px;align-items:baseline}
+.keys dt{white-space:nowrap}
+.keys dd{margin:0;color:var(--muted);font-size:13.5px}
+.tips{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px;display:grid;gap:5px}
+/* The footer stays at the bottom of the window (user). */
+.foot{position:sticky;bottom:0;z-index:5;padding:8px max(16px,3vw);padding-bottom:max(8px,env(safe-area-inset-bottom,0px));background:#0f1219f2;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;backdrop-filter:blur(4px)}
+.foot p{margin:0 auto;max-width:1600px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){#ready{font-size:13px;padding:6px 10px}#ready span{display:none}.actions{width:100%}.actions button{flex:1}}
+/* Desktop: the header (top) and the footer (bottom) stay on screen; the setup column sits between them
+   at a fixed place and size, and only the list of mechanics scrolls inside it, so it never runs off
+   the screen or under the footer (user). The page itself scrolls normally. */
+@media (min-width:981px){
+ :root{--head:52px;--foot:36px}
+ .top{position:sticky;top:0;z-index:6;height:var(--head);align-items:center;padding-block:0;background:var(--bg)}
+ .layout{padding-top:12px}
+ .foot{min-height:var(--foot)}
+ .setup{position:sticky;top:calc(var(--head) + 12px);height:calc(100vh - var(--head) - var(--foot) - 24px);max-height:none;overflow:hidden;padding-right:0}
+ .setup .step:last-of-type{flex:1;min-height:0;display:flex;flex-direction:column}
+ .drills{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px}
+}
+/* Camera settings: a small box that drops from the "Câmera" button. */
+.settings{position:relative}
+.settings summary{list-style:none;cursor:pointer;display:inline-block}
+.settings summary::-webkit-details-marker{display:none}
+.settings[open] summary{border-color:var(--accent);color:var(--accent)}
+.settings-box{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:270px;display:grid;gap:12px;padding:14px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 10px 30px #0008;font-size:13px}
+.settings-box label{display:grid;gap:6px;color:var(--muted)}
+.settings-box label.check{display:flex;align-items:center;gap:8px}
+.settings-box output{float:right;color:var(--text);font-variant-numeric:tabular-nums}
+.settings-box input[type=range]{width:100%;accent-color:var(--accent)}
+.ghost.small{padding:6px 10px;font-size:12.5px}
+/* Phones: the header row holds the camera box, "play full screen" and "start", all the same height. */
+body.touch .actions{width:100%}
+body.touch .actions #full,body.touch .actions #start{flex:1;font-size:15px;min-height:52px}
+body.touch .settings summary{min-height:52px;padding-inline:18px}
+body.touch .settings-box{left:0;right:auto;max-width:calc(100vw - 32px)}
+.actions .settings summary{display:flex;align-items:center;justify-content:center;height:100%;box-sizing:border-box}
+/* Phones: the keyboard list does not apply there. */
+body.touch .help .card:first-child{display:none}
+@media (max-width:600px){.now-card{padding:10px 12px;gap:10px}.now-card .thumb.big{width:48px;height:48px}.now .actions{margin-top:2px}}
+/* Link to the source code (open repository). */
+.top .source{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;border:1px solid var(--line-2);border-radius:99px;padding:5px 12px}
+.top .source:hover{border-color:var(--accent)}
+.foot a{color:var(--accent)}
+@media (max-width:600px){.top .source{margin-left:0}}

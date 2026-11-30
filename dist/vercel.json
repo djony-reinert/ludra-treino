@@ -1,0 +1,4 @@
+{
+  "buildCommand": "mkdir -p public && cp -r index.html style.css src public/ && curl -fsSL -o public/three.min.js https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js && curl -fsSL -o public/three-LICENSE.txt https://cdn.jsdelivr.net/npm/three@0.160.0/LICENSE",
+  "outputDirectory": "public"
+}

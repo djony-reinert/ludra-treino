@@ -1,0 +1,10 @@
+# Vercel and local environment
+.vercel/
+.env*
+# Local working copies and tooling output
+legacy-*/
+.playwright-mcp/
+node_modules/
+*.log
+tools/video/frames/
+tools/video/frames/

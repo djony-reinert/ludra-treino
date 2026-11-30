@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Treino de Ludra</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+ <span class="kicker">Aion 2 · Eternal Ludra (Normal)</span>
+ <h1>Treino de Ludra</h1>
+ <a class="source" href="https://github.com/djony-reinert/ludra-treino" target="_blank" rel="noopener">Código aberto no GitHub</a>
+</header>
+
+<div class="layout">
+ <aside class="setup" aria-label="Configuração do treino">
+  <section class="step">
+   <h2><span class="num">1</span> Sua classe</h2>
+   <div id="roles" class="chips" role="radiogroup" aria-label="Classe"></div>
+   <p id="roleInfo" class="note"></p>
+  </section>
+  <section class="step">
+   <h2><span class="num">2</span> Mecânica</h2>
+   <div id="drills" class="drills" role="radiogroup" aria-label="Mecânica"></div>
+  </section>
+  <input type="hidden" id="drill" value="zikel" autocomplete="off"><input type="hidden" id="role" value="Ranged" autocomplete="off">
+ </aside>
+
+ <main class="play">
+   <div class="now">
+   <section class="now-card" aria-label="Treino selecionado">
+    <canvas id="nowThumb" class="thumb big" width="120" height="120" aria-hidden="true"></canvas>
+    <div class="now-text">
+     <span class="now-label">Treinando agora</span>
+     <span class="kicker" id="nowGroup"></span>
+     <h2 id="nowName"></h2>
+     <p id="nowSummary"></p>
+     <div id="variants" class="variants" role="radiogroup" aria-label="Variante"></div>
+    </div>
+   </section>
+   <div class="actions">
+    <details class="settings">
+     <summary class="ghost">Câmera</summary>
+     <div class="settings-box">
+      <label>Sensibilidade do mouse <output id="sensOut"></output><input type="range" id="sens" min="0.1" max="3" step="0.05"></label>
+      <label>Velocidade do zoom <output id="zoomOut"></output><input type="range" id="zoomSpeed" min="0.2" max="3" step="0.1"></label>
+      <label class="check"><input type="checkbox" id="invertY"> Inverter eixo vertical</label>
+      <label class="check"><input type="checkbox" id="follow"> Câmera segue o personagem ao andar</label>
+      <button id="camReset" class="ghost small">Voltar ao padrão</button>
+     </div>
+    </details>
+    <button id="full" class="ghost" title="F">Tela cheia</button>
+    <button id="start" class="primary">Iniciar treino</button>
+   </div>
+  </div>
+
+  <div class="hud">
+   <div class="you">Você é <b id="roleBadge"></b></div>
+   <div class="boss" title="Tempo até o fim da mecânica"><span>Sobreviva</span><span class="hp"><i id="bar"></i></span><b id="clock"></b></div>
+   <div id="score" class="score"></div>
+  </div>
+
+  <div class="arena">
+   <canvas width="1000" height="540" aria-label="Arena. Você é o personagem verde."></canvas>
+   <div id="overlay"></div>
+   <div id="rw">⏪ Voltando no tempo</div>
+   <div id="pause">⏸ Pausado · P continua</div>
+   <div id="ready">▶ Aperte <b>N</b> ou clique em <b>Iniciar treino</b><span>Até lá você pode andar, pular, planar e testar Shift e Q à vontade.</span></div>
+   <!-- Phone controls (src/touch.js): a joystick on the left, action buttons on the right. -->
+   <div id="pad" aria-label="Controles de toque">
+    <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div><span class="hint-move">arraste para andar</span></div>
+    <div id="lookZone"></div>
+    <div class="pad-actions">
+     <button data-key="KeyQ" class="pad-btn">Postura</button>
+     <button data-key="ShiftLeft" class="pad-btn">Esquiva</button>
+     <button data-key="Space" class="pad-btn big">Pular</button>
+    </div>
+    <div class="pad-top">
+     <button id="zoomIn" class="pad-btn small" aria-label="Aproximar">＋</button>
+     <button id="zoomOutBtn" class="pad-btn small" aria-label="Afastar">－</button>
+     <button data-key="KeyN" class="pad-btn small">Novo</button>
+     <button data-key="KeyR" class="pad-btn small">⏪ Voltar</button>
+     <button data-key="KeyP" class="pad-btn small">⏸</button>
+     <button id="exitFull" class="pad-btn small" aria-label="Sair da tela cheia">✕</button>
+    </div>
+   </div>
+   <div id="cast"><div id="castFill"></div><span id="castName"></span><span id="castLeft"></span></div>
+   <div id="verdict" role="alertdialog" aria-live="assertive">
+    <h2 id="verdictTitle"></h2>
+    <p id="verdictWhy"></p>
+    <p id="verdictTip"></p>
+    <div id="guides">
+     <figure><canvas id="guide" width="250" height="250" aria-label="Zikel passo a passo, devagar"></canvas><figcaption>Passo a passo</figcaption></figure>
+     <figure><canvas id="guide2" width="250" height="250" aria-label="Ciclo completo do Zikel, rápido"></canvas><figcaption>Ciclo completo, rápido</figcaption></figure>
+    </div>
+    <p id="guideText"></p>
+    <p id="verdictKeys"></p>
+   </div>
+  </div>
+
+  <div class="status">
+   <p id="msg" class="msg" role="status"></p>
+   <p id="skill" class="skill"></p>
+  </div>
+
+
+  <div class="help">
+   <section class="card">
+    <h3>Comandos</h3>
+    <dl class="keys">
+     <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Andar</dd></div>
+     <div><dt><kbd>Espaço</kbd></dt><dd>Pular · de novo no ar: planar</dd></div>
+     <div><dt><kbd>Shift</kbd></dt><dd>Esquivar · no instante do golpe é a esquiva perfeita · fora de combate: correr</dd></div>
+     <div><dt><kbd>Q</kbd></dt><dd>Postura (só melee e tank, 2 cargas)</dd></div>
+     <div><dt><kbd>R</kbd> segurar</dt><dd>Voltar no tempo</dd></div>
+     <div><dt><kbd>N</kbd></dt><dd>Começar de novo</dd></div>
+     <div><dt><kbd>P</kbd></dt><dd>Pausar</dd></div>
+     <div><dt><kbd>F</kbd></dt><dd>Tela cheia</dd></div>
+    </dl>
+   </section>
+   <section class="card">
+    <h3>Câmera e dicas</h3>
+    <ul class="tips">
+     <li>Clique na arena e mova o mouse para olhar em volta; <kbd>Esc</kbd> solta o cursor. No toque, arraste.</li>
+     <li>A roda do mouse aproxima e afasta.</li>
+     <li>Clique esquerdo na arena ou <kbd>Shift</kbd> cancela a postura.</li>
+     <li>Laranja no chão é aviso: o golpe vem logo depois. Violeta é a onda das patas: só pulando.</li>
+     <li>Morreu? Segure <kbd>R</kbd> para voltar alguns segundos e tentar de novo do mesmo ponto.</li>
+    </ul>
+   </section>
+  </div>
+ </main>
+</div>
+
+<footer class="foot">
+ <p>Treino feito por jogadores, a partir de gravações da luta. Tempos marcados como estimativa no código podem não bater 100% com o jogo. · <a href="https://github.com/djony-reinert/ludra-treino" target="_blank" rel="noopener">Código no GitHub: ajude a melhorar</a></p>
+</footer>
+
+<script src="three.min.js"></script>
+<script src="src/core.js"></script>
+<script src="src/registry.js"></script>
+<script src="src/mechanics/waves.js"></script>
+<script src="src/mechanics/orbs.js"></script>
+<script src="src/mechanics/tornados.js"></script>
+<script src="src/mechanics/links.js"></script>
+<script src="src/render/kit2d.js"></script>
+<script src="src/render/kit3d.js"></script>
+<script src="src/render/hero.js"></script>
+<script src="src/stages/draupnir.js"></script>
+<script src="src/stages/urugugu.js"></script>
+<script src="src/stages/retorno.js"></script>
+<script src="src/stages/board.js"></script>
+<script src="src/stages/zikel.js"></script>
+<script src="src/stages/colors.js"></script>
+<script src="src/stages/circles.js"></script>
+<script src="src/stages/cuts.js"></script>
+<script src="src/stages/tornado-drill.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/thumbs.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/game.js"></script>
+<script src="src/touch.js"></script>
+</body>
+</html>
