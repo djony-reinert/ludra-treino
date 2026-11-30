@@ -9,10 +9,11 @@
 //            about 2.3 s to cross, so it passes while the next band is already filling.
 // The second band shows at 5.035 s and its burst is at 7.62 s: one Zikel every 3.92 s, each turned
 // 45° counter-clockwise (diagram). Pillar edges follow the diagram: north, east, west, south.
-// Zikel three and four, the band width and the damage numbers are estimates.
+// Zikel three and four and the band width are estimates. The lightning on the band, the burst off the
+// walkway and the pillars all kill; the stance (Q) or a dodge at the right moment blocks each of them (user).
 const zikel={first:1.125,every:3.92,count:4,fill:.5,fade:.6,strike:1.0,walk:1.35,burst:2.62,glow:3.5,laneHalf:45,half:600};
-const zikelWall={rise:2.12,start:4.1,cross:2.3,gap:110,radius:30,damage:60,dirs:[{x:0,y:1},{x:-1,y:0},{x:1,y:0},{x:0,y:-1}]};
-let zikelHp,zikelStep,zikelStruck,zikelPlan;
+const zikelWall={rise:2.12,start:4.1,cross:2.3,gap:110,radius:30,dirs:[{x:0,y:1},{x:-1,y:0},{x:1,y:0},{x:0,y:-1}]};
+let zikelHp,zikelStep,zikelPlan;
 // ---- After the fourth Zikel (longer recording 02-11-56; stage time = clip time - 4.26 s). ----
 // Ludra never leaves the edge. While the last pillar wall is still crossing, five orbs come down in
 // front of him (user, with screenshots): a red one in the middle, a blue one on each side, and two
@@ -139,9 +140,9 @@ function zikelShown(){let n=-1,last=-1;for(let k=0;k<zikel.count;k++){if(t>=zike
 defineStage({
  id:"zikel",arena:"edge",half:zikel.half,
  // options: colors = the raid is split by colour and links are on.
- reset(o){zikelColors=!!o.colors;zikelLink={next:0};zikelHp=100;zikelStep=0;zikelStruck=zikelWall.dirs.map(()=>false);zikelPlan=buildZikel();afterBlue=false;afterRed=0},
- save:()=>({zikelHp,zikelStep,zikelStruck:[...zikelStruck],afterBlue,afterRed,link:zikelLink.next}),
- load(s){zikelHp=s.zikelHp;zikelStep=s.zikelStep;zikelStruck=[...s.zikelStruck];afterBlue=s.afterBlue;afterRed=s.afterRed;zikelLink={next:s.link}},
+ reset(o){zikelColors=!!o.colors;zikelLink={next:0};zikelHp=100;zikelStep=0;zikelPlan=buildZikel();afterBlue=false;afterRed=0},
+ save:()=>({zikelHp,zikelStep,afterBlue,afterRed,link:zikelLink.next}),
+ load(s){zikelHp=s.zikelHp;zikelStep=s.zikelStep;afterBlue=s.afterBlue;afterRed=s.afterRed;zikelLink={next:s.link}},
  intro:()=>zikelColors?"Zikel com cores: o mesmo Zikel, mas azul e vermelho não podem se juntar. Cada cor fica em uma ponta da passarela.":"Zikel: fique em cima da linha quando o chão explodir"+(hasGuard()?", ou tanke o estouro com a postura (Q).":" (ranged não tem postura: esteja na passarela).")+" Gire no sentido anti-horário e passe entre os pilares de raio.",
  score:scoreZikel,
  hp:()=>Math.max(0,Math.min(100,zikelHp)),
@@ -181,11 +182,12 @@ defineStage({
    }
    $("score").textContent=scoreZikel();
   }
+  // The lightning pillars kill on touch (user, 2026-11-30), unless blocked.
   for(let n=0;n<zikel.count;n++){
-   if(zikelStruck[n]||wallTravel(n)<=0||shieldUp)continue;
+   if(wallTravel(n)<=0||shieldUp)continue;
    if(wallPillars(n).some(p=>Math.hypot(x-p.x,y-p.y)<=zikelWall.radius)){
-    zikelStruck[n]=true;zikelHp-=zikelWall.damage;$("score").textContent=scoreZikel();
-    if(zikelHp<=0){feedback="Os pilares de raio zeraram sua vida. Passe pelo vão entre dois pilares.";return}
+    zikelHp=0;$("score").textContent=scoreZikel();
+    feedback="Um pilar de raio te acertou e matou. Passe pelo vão entre dois pilares"+(hasGuard()?", ou bloqueie com a postura (Q).":".");return
    }
   }
   if(t>=after.orbs-.4){stepAfter();return}

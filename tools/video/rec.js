@@ -83,8 +83,10 @@ async function shoot(){
  idx++;await fetch("/frame?d="+dir+"&i="+String(idx).padStart(5,"0"),{method:"POST",body:blob});
 }
 // ---- game driving ----
-function godMode(){if(status==="failed"){feedback="";status="play"}
- try{if(stage.id==="zikel"&&zikelHp<40)zikelHp=100}catch(e){}try{if(stage.id==="board"&&boardHp<40)boardHp=100}catch(e){}}
+// Keeps the recording going after a mistake, and notes it: the Zikel segment must end with deaths empty.
+const deaths=[];
+function godMode(){if(status==="failed"){deaths.push({drill:$("drill").value,t:+t.toFixed(2),why:feedback});feedback="";status="play"}
+ try{if(stage.id==="board"&&boardHp<40)boardHp=100}catch(e){}}
 // Walk towards world point p (stick in the camera's frame); stop when close.
 function walkTo(p,tol=8){
  const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy);
@@ -122,14 +124,41 @@ async function draupnir(){
   paws.forEach((p,i)=>{if(!jumped[i]&&tt>=p.t&&(tt-p.t)*WAVE.speed>=Math.hypot(x-p.x,y-p.y)-55){jumped[i]=true;press("Space","Space")}});
  });
 }
+// Zikel done right: wait beside the band, step on once the lightning has struck, and stand where the
+// walkway crosses a gap of the pillar wall that sweeps the platform meanwhile (pillars kill on touch).
+// For Zikel m the wall crossing is the one of Zikel m-1; its gaps are lines parallel to its travel, so
+// the trainee waits and steps onto the walkway along that line and the pillars pass on both sides.
+const zikelSpots=[];
+function zikelSpotsFor(m){
+ if(zikelSpots[m])return zikelSpots[m];
+ if(m===0)return zikelSpots[0]={wait:lanePoint(0,-140,95),seat:lanePoint(0,-140,0)};
+ const L=laneDir(m),D=zikelWall.dirs[m-1],det=-L.y*D.x+L.x*D.y,lim=zikel.half-50;
+ // The point that is `a` across lane m and on the wall's line `s` (s measured as in wallPillars).
+ const at=(a,s)=>({x:center.x+(a*D.x-L.x*s)/det,y:center.y+(-L.y*s+D.y*a)/det});
+ const inside=p=>Math.abs(p.x-center.x)<=lim&&Math.abs(p.y-center.y)<=lim;
+ let best=null;
+ for(let k=-6;k<=5;k++)for(const a of [-95,95]){
+  const s=zikelPlan.phase[m-1]+zikelWall.gap/2+k*zikelWall.gap,wait=at(a,s),seat=at(0,s);
+  if(!inside(wait)||!inside(seat))continue;
+  const cost=Math.hypot(wait.x-x,wait.y-y);
+  if(!best||cost<best.cost)best={wait,seat,cost};
+ }
+ return zikelSpots[m]=best;
+}
 async function zikelSeg(){
- choose("zikel","Ranged");yaw=Math.PI*1.12;pitch=1.15;zoom=510;
- await run(9.5,()=>{
-  const tt=gt(),n=Math.min(1,Math.max(0,Math.floor((tt-zikel.first)/zikel.every))),T=zikelAt(n),s=tt-T;
-  const wait=lanePoint(n,-140,95),seat=lanePoint(n,-140,0);
-  walkTo(s<zikel.strike+.05?wait:seat);
-  hud.caption=s<0?"Zikel: uma faixa vai cortar a plataforma":s<zikel.strike?"Faixa laranja: espere ao lado, não pise":s<zikel.burst?"O raio caiu: entre na faixa, virou passarela":s<zikel.burst+.6?"Estouro: só a passarela fica de pé":"A faixa gira · paredão de raios: passe no vão";
+ choose("zikel","Ranged");yaw=Math.PI*1.12;pitch=1.15;zoom=510;zikelSpots.length=0;
+ const from=deaths.length;
+ await run(12.3,()=>{
+  const tt=gt();
+  let m=0;while(m<zikel.count-1&&tt>=zikelAt(m)+zikel.burst)m++;
+  const spot=zikelSpotsFor(m),s=tt-zikelAt(m);
+  walkTo(s<zikel.strike+.05?spot.wait:spot.seat,4);
+  const n=zikelShown().n,since=n<0?-1:tt-zikelAt(n),wall=[0,1,2,3].some(k=>wallTravel(k)>0);
+  hud.caption=n<0?"Zikel: uma faixa vai cortar a plataforma":since<zikel.strike?"Faixa laranja: espere ao lado · o raio nela mata":since<zikel.walk?"O raio caiu na faixa":since<zikel.burst?(wall?"Na passarela e no vão do paredão":"Virou passarela: entre antes do estouro"):since<zikel.burst+.6?"Estouro: quem está fora da passarela morre":wall?"Paredão de raios: fique no vão entre dois pilares":"A faixa gira 45° no sentido anti-horário";
+  hud.sub=wall?"encostar num pilar mata · a postura (Q) bloqueia":"";
  });
+ hud.sub="";
+ if(deaths.length>from)console.warn("zikelSeg morreu",deaths.slice(from));
 }
 async function rewindSeg(){
  hud.caption="Errou? Segure R para voltar no tempo";hud.sub="e tente de novo a partir do erro";
@@ -138,13 +167,16 @@ async function rewindSeg(){
  keys.delete("KeyR");hud.sub="";
  await run(.8,()=>{hud.caption="…e continue de onde quiser"});
 }
+// Urugugu done right: the orbs fall onto hurricane lanes, so wait between two lanes beside your orb
+// while the hurricanes pass, then fetch the orb and jump to catch it before it lands.
 async function urugugu(){
  choose("combo","Ranged");yaw=Math.PI*.15;pitch=.62;zoom=330;
  await run(7.5,()=>{
-  const tt=gt(),q=rounds[0],R=plan.rounds[0],o=R.orbs[R.free];
-  if(!took[0]&&tt>=q.orb){walkTo(o,20);if(orbAltitude(roundOrb(0,R.free))<70&&height()===0)press("Space","Space")}
-  else if(took[0]){const a=R.angle+windSpacing/2+Math.round((angleTo(o)-R.angle)/windSpacing)*windSpacing;walkTo(point(a,300))}
-  hud.caption=tt<q.orb?"Urugugu: bolas caem do céu":!took[0]?"Pegue a sua bola azul no ar":tt<q.impact?"Memorize os setores laranja":"Furacões: pare entre dois setores";
+  const tt=gt(),q=rounds[0],R=plan.rounds[0],o=R.orbs[R.free],calm=tt>=q.impact+windGone;
+  if(took[0])touchStick=null;
+  else if(!calm){const a=R.angle+windSpacing/2+Math.floor((angleTo(o)-R.angle)/windSpacing)*windSpacing;walkTo(point(a,orbRing),6)}
+  else{walkTo(o,20);if(orbAltitude(roundOrb(0,R.free))<70&&height()===0)press("Space","Space")}
+  hud.caption=tt<q.orb?"Urugugu: bolas caem do céu":tt<q.warning?"Cada bola cai em cima de uma faixa de furacão":!calm?"Setores laranja: pare entre duas faixas":!took[0]?"Furacões passaram: pegue a sua bola azul no ar":"Bola azul pega";
  });
 }
 async function boardSeg(){
@@ -158,7 +190,7 @@ async function boardSeg(){
 }
 
 // Segments one at a time (a long single run can lose the page).
-window.REC={setup,card,run,draupnir,zikelSeg,rewindSeg,urugugu,boardSeg,hud,choose,walkTo,get idx(){return idx}};
+window.REC={deaths,setup,card,run,draupnir,zikelSeg,rewindSeg,urugugu,boardSeg,hud,choose,walkTo,get idx(){return idx}};
 // ---- The two videos ----
 window.recordDesktop=async function(){
  setup({dir:"desktop",w:1280,h:720});
