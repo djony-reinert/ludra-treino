@@ -145,14 +145,17 @@ function zikelSpotsFor(m){
  }
  return zikelSpots[m]=best;
 }
+// One step of the Zikel autopilot at game time tt.
+function zikelPilot(tt){
+ let m=0;while(m<zikel.count-1&&tt>=zikelAt(m)+zikel.burst)m++;
+ const spot=zikelSpotsFor(m),s=tt-zikelAt(m);
+ walkTo(s<zikel.strike+.05?spot.wait:spot.seat,4);
+}
 async function zikelSeg(){
  choose("zikel","Ranged");yaw=Math.PI*1.12;pitch=1.15;zoom=510;zikelSpots.length=0;
  const from=deaths.length;
  await run(12.3,()=>{
-  const tt=gt();
-  let m=0;while(m<zikel.count-1&&tt>=zikelAt(m)+zikel.burst)m++;
-  const spot=zikelSpotsFor(m),s=tt-zikelAt(m);
-  walkTo(s<zikel.strike+.05?spot.wait:spot.seat,4);
+  const tt=gt();zikelPilot(tt);
   const n=zikelShown().n,since=n<0?-1:tt-zikelAt(n),wall=[0,1,2,3].some(k=>wallTravel(k)>0);
   hud.caption=n<0?"Zikel: uma faixa vai cortar a plataforma":since<zikel.strike?"Faixa laranja: espere ao lado · o raio nela mata":since<zikel.walk?"O raio caiu na faixa":since<zikel.burst?(wall?"Na passarela e no vão do paredão":"Virou passarela: entre antes do estouro"):since<zikel.burst+.6?"Estouro: quem está fora da passarela morre":wall?"Paredão de raios: fique no vão entre dois pilares":"A faixa gira 45° no sentido anti-horário";
   hud.sub=wall?"encostar num pilar mata · a postura (Q) bloqueia":"";
@@ -208,14 +211,18 @@ window.recordMobile=async function(){
  setup({dir:"mobile",w:1280,h:720,phone:true});
  hud.touch={};
  await card(3.4,"No celular","Abra o jogo em tela cheia: ele fica deitado\n(gire o celular na horizontal)");
- choose("zikel","Ranged");yaw=Math.PI*1.05;pitch=.9;zoom=380;
+ // The same Zikel autopilot as the desktop video: the pillar wall passes while the camera turns.
+ choose("zikel","Ranged");yaw=Math.PI*1.05;pitch=.9;zoom=380;zikelSpots.length=0;
  await run(6,()=>{
-  const tt=gt(),n=0,T=zikelAt(n),s=tt-T,wait=lanePoint(n,-140,95),seat=lanePoint(n,-140,0);
-  walkTo(s<zikel.strike+.05?wait:seat);
-  hud.caption="Dedo esquerdo: arraste para andar";hud.touch.look=null;hud.touch.tap=false;
+  zikelPilot(gt());
+  hud.caption="Dedo esquerdo: arraste para andar";hud.sub="";hud.touch.look=null;hud.touch.tap=false;
  });
- touchStick=null;
- await run(3.5,t=>{hud.caption="Dedo direito: arraste para girar a câmera";const p=Math.sin(t*1.8);hud.touch.look=p;orbit(Math.cos(t*1.8)*6,0)});
+ await run(3.5,t=>{
+  zikelPilot(gt());
+  hud.caption="Dedo direito: arraste para girar a câmera";hud.sub=[0,1,2,3].some(k=>wallTravel(k)>0)?"pilar de raio mata · fique no vão":"";
+  const p=Math.sin(t*1.8);hud.touch.look=p;orbit(Math.cos(t*1.8)*6,0);
+ });
+ touchStick=null;hud.sub="";
  hud.touch.look=null;
  choose("wave","Melee");x=640;y=360;facing=Math.PI;yaw=-.5;pitch=.42;zoom=250;
  const jumped=[false,false];

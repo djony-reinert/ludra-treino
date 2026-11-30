@@ -21,6 +21,7 @@ O próprio jogo grava os vídeos em `docs/`, quadro a quadro, com um piloto auto
 4. Monte as prévias em GIF do README. O GitHub não toca MP4 dentro do README. A prévia do desktop mostra o Draupnir e o Zikel:
    ```
    ffmpeg -ss 3.2 -t 20.5 -i docs/video-desktop.mp4 -vf "fps=12,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -loop 0 docs/preview-desktop.gif
+   ffmpeg -ss 3.4 -t 17.5 -i docs/video-celular.mp4 -vf "fps=12,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" -loop 0 docs/preview-celular.gif
    ```
 
 Os trechos (Draupnir, Zikel, voltar no tempo, Urugugu, tabuleiro) e as legendas ficam em `rec.js`.
