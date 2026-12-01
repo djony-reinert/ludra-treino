@@ -21,7 +21,12 @@ const windRadius=33, windLead=.15, windTravel=.6, windGone=.85, windTrail=150, w
 // it while blocking or the raid wipes. The Templar and the melee DPS fetch nothing here. The four blue
 // ones are for the ranged players; with only three ranged in this raid, one melee takes the fourth.
 // Orb 0 is the red one. They show at `orb` and land at `drop` (see src/mechanics/orbs.js).
-const orbCount=5, orbRing=360, redRing=orbRing, orbRadius=55, allySpeed=190;
+// Hard (fan simulator angyeety.itch.io/aion2-zikel-practice, whose author cleared Hard, and the user,
+// 2026-12-01): six orbs, 60° apart on the same ring, red over Ludra's head and over his tail with two
+// blue ones between them on each side (never two reds side by side). The front red one is still the
+// Gladiador's; the back one is the Melee DPS's (user). Same fall times as Normal (user: keep ours).
+const orbRing=360, orbRadius=55, allySpeed=190;
+const orbSets={normal:{count:5,reds:[0]},hard:{count:6,reds:[0,3]}};
 // Breath: Ludra aims at whoever carries the eye. The cone is about 120° wide.
 // Tank recordings 00-44-03 and 00-47-05 (read by Claude and Codex): the orange cone shows at `breath`
 // with only a little fill near Ludra; the fill runs outwards and reaches the cone's outer edge (about
@@ -52,37 +57,46 @@ const flights=[[1.17,2.5,4.25,5.0],[15.33,17.0,19.13,19.75],[27.67,28.42,31.2,32
 
 let took,mark,lightningDone,blastDone,aim,plan;
 function buildPlan(){
- // `tank` here means "the trainee is the one who takes the red orb": the Gladiador.
- const tank=roleKind()==="glad",front=Math.PI/2;
- const homes=Array.from({length:4},()=>point(Math.random()*2*Math.PI,110+Math.random()*150));
- // When the trainee is not the tank, ally 0 is: it stands in front of Ludra and takes the red orb.
- if(!tank)homes[0]=point(front+(Math.random()-.5)*.3,115);
+ const hard=isHard(),{count,reds}=orbSets[hard?"hard":"normal"],front=Math.PI/2,kind=roleKind();
+ const blues=Array.from({length:count},(_,k)=>k).filter(k=>!reds.includes(k));
+ // The red orb the trainee takes, or -1: the Gladiador the front one, in Hard the Melee DPS the back one.
+ const myRed=kind==="glad"?0:hard&&kind==="melee"?3:-1,tank=myRed>=0;
+ // One ally per orb the trainee does not take. Each red orb the trainee leaves gets an ally who
+ // stands near it (in front of Ludra, or behind him), and that ally takes it.
+ const allyReds=reds.filter(k=>k!==myRed);
+ const homes=Array.from({length:count-1},()=>point(Math.random()*2*Math.PI,110+Math.random()*150));
+ allyReds.forEach((k,a)=>{homes[a]=point(front+(k?Math.PI:0)+(Math.random()-.5)*.3,115)});
  const paths=homes.map(()=>[]);
  const perRound=rounds.map(q=>{
   // Every orb lands on a hurricane lane (user, 2026-11-30: in game they line up with hurricanes).
-  // Blue orbs sit near the other four points of a star whose fifth point is the red one, each nudged
-  // a little and then moved onto the nearest lane; the red one takes the lane nearest straight ahead.
+  // Normal: blue orbs sit near the other four points of a star whose fifth point is the red one, each
+  // nudged a little and then moved onto the nearest lane; the red one takes the lane nearest straight
+  // ahead. Hard: six orbs exactly 60° apart (every second lane), starting from that same lane.
   const angle=Math.random()*windSpacing,onLane=a=>angle+Math.round((a-angle)/windSpacing)*windSpacing;
-  const orbs=Array.from({length:orbCount},(_,k)=>k?point(onLane(front+k*2*Math.PI/orbCount+(Math.random()*2-1)*.2),orbRing):point(onLane(front),redRing));
-  // The trainee's blue orb (none for the tank, whose orb is the red one).
-  const free=tank?-1:1+Math.floor(Math.random()*4), arrive=Array(orbCount).fill(Infinity);
-  const open=[1,2,3,4].filter(k=>k!==free);
+  const orbs=hard?Array.from({length:count},(_,k)=>point(onLane(front)+k*Math.PI/3,orbRing))
+   :Array.from({length:count},(_,k)=>k?point(onLane(front+k*2*Math.PI/count+(Math.random()*2-1)*.2),orbRing):point(onLane(front),orbRing));
+  // The trainee's orb: their red one, else a blue one (a spare an ally takes when blue is not their job).
+  const free=tank?myRed:blues[Math.floor(Math.random()*blues.length)], arrive=Array(count).fill(Infinity);
+  const open=blues.filter(k=>k!==free);
   homes.forEach((h,a)=>{
    const far=k=>Math.hypot(orbs[k].x-h.x,orbs[k].y-h.y);
    open.sort((m,n)=>far(m)-far(n));
-   const k=!tank&&a===0?0:open.shift(),o=orbs[k],d=far(k)-orbRadius,f=d/far(k);
+   const k=a<allyReds.length?allyReds[a]:open.shift(),o=orbs[k],d=far(k)-orbRadius,f=d/far(k);
    const stop={x:h.x+(o.x-h.x)*f,y:h.y+(o.y-h.y)*f};
    // Allies catch their orb around the moment it lands.
    const reach=q.drop-.95+Math.random()*.6,leave=reach-d/allySpeed;
    arrive[k]=reach;paths[a].push([leave,reach,h,stop],[reach+.3,reach+.3+d/allySpeed,stop,h]);
   });
-  // The trainee carries the eye half of the time; otherwise one of the four allies does.
-  return {angle,orbs,free,arrive,marked:Math.random()<.5?0:1+Math.floor(Math.random()*4)};
+  // The trainee carries the eye half of the time; otherwise one of the allies does.
+  return {angle,orbs,reds,free,arrive,marked:Math.random()<.5?0:1+Math.floor(Math.random()*homes.length)};
  });
- return {homes,paths,rounds:perRound,tank,must:tank||isRanged()};
+ return {homes,paths,rounds:perRound,tank,myRed,hard,must:tank||isRanged()};
 }
+// Where the trainee's red orb falls, for the messages.
+function redWhere(){return plan.myRed===3?"atrás do Ludra (na cauda)":"na frente do Ludra"}
+function redJob(){return roleKind()==="glad"?"Gladiador":"Melee DPS"}
 function allyAt(a,time){return walkPath(plan.homes[a],plan.paths[a],time)}
-function scoreOrbs(){return plan.must?(plan.tank?"Bola vermelha · ":"Bolas azuis · ")+took.filter(Boolean).length+" / 2":"Bolas · não são do seu papel"}
+function scoreOrbs(){return plan.must?(plan.tank?"Bola vermelha"+(plan.hard?(plan.myRed?" de trás":" da frente"):"")+" · ":"Bolas azuis · ")+took.filter(Boolean).length+" / 2":"Bolas · não são do seu papel"}
 function orbGone(i,k){
  const R=plan.rounds[i],mine=took[i],q=rounds[i];
  if(mine&&mine.k===k)return true;
@@ -92,7 +106,7 @@ function orbGone(i,k){
  if(k===R.free&&!plan.must&&t>=q.drop-.35)return true;
  return k===R.free&&!!mine&&t>=Math.min(mine.at+1.5,q.drop-.05);
 }
-function roundOrb(i,k){const q=rounds[i],o=plan.rounds[i].orbs[k];return {x:o.x,y:o.y,spawn:q.orb,ground:q.drop,radius:orbRadius,red:k===0}}
+function roundOrb(i,k){const q=rounds[i],R=plan.rounds[i],o=R.orbs[k];return {x:o.x,y:o.y,spawn:q.orb,ground:q.drop,radius:orbRadius,red:R.reds.includes(k)}}
 function lanesVisible(q){return t>=q.warning && t<q.fade}
 function windFront(q){return boundary*(t-q.impact-windLead)/windTravel}
 function windLive(q){return windFront(q)>=0 && t<q.impact+windGone}
@@ -119,7 +133,7 @@ defineStage({
  reset(){took=[null,null];mark=null;lightningDone=blastDone=false;aim=[null,null];plan=buildPlan()},
  save:()=>({took:took.map(v=>v&&{...v}),mark:mark&&{...mark},lightningDone,blastDone,aim:[...aim]}),
  load(s){took=s.took.map(v=>v&&{...v});mark=s.mark&&{...s.mark};lightningDone=s.lightningDone;blastDone=s.blastDone;aim=[...s.aim]},
- intro:()=>plan.tank?"Entre na arena. Como Gladiador, pegue a bola vermelha na frente do Ludra bloqueando e fuja dos setores laranja.":plan.must?"Entre na arena. Encoste em uma bola azul livre (a vermelha é de quem bloqueia) e fuja dos setores laranja.":"Entre na arena. No seu papel você não precisa pegar bola: fique no Ludra e fuja dos setores laranja.",
+ intro:()=>(plan.hard?"Hard: seis bolas, duas vermelhas (frente e cauda) e quatro azuis. ":"")+(plan.tank?"Entre na arena. Como "+redJob()+", pegue a bola vermelha "+redWhere()+" bloqueando e fuja dos setores laranja.":plan.must?"Entre na arena. Encoste em uma bola azul livre (a vermelha é de quem bloqueia) e fuja dos setores laranja.":"Entre na arena. No seu papel você não precisa pegar bola: fique no Ludra e fuja dos setores laranja."),
  score:scoreOrbs,
  end:()=>urugEnd,
  // Ludra turns towards the eye carrier, then keeps the locked aim.
@@ -141,7 +155,7 @@ defineStage({
  step(){
   if(feedback)return;
   const {r,angle}=polar(),safe=shielded();
-  if(t<rounds[0].orb)say(t<1.17?"Arena fechada · o Ludra vai subir e começa o Urugugu.":plan.tank?"Gladiador · a bola vermelha vai cair na frente do Ludra. Pegue com a postura ativa (Q).":plan.must?"Prepare sua posição: quatro bolas azuis ao redor, a vermelha é só de quem bloqueia.":"Seu papel não pega bola aqui · fique no Ludra e nunca encoste na vermelha.");
+  if(t<rounds[0].orb)say(t<1.17?"Arena fechada · o Ludra vai subir e começa o Urugugu.":plan.tank?redJob()+" · a bola vermelha vai cair "+redWhere()+". Pegue com a postura ativa (Q).":plan.must?"Prepare sua posição: quatro bolas azuis ao redor, "+(plan.hard?"as duas vermelhas são":"a vermelha é")+" só de quem bloqueia.":"Seu papel não pega bola aqui · fique no Ludra e nunca encoste "+(plan.hard?"nas vermelhas.":"na vermelha."));
   if(t<rimOpen && r>boundary){feedback="Você entrou na borda violeta antes de ela abrir.";return}
   for(const [i,q] of rounds.entries()){
    if(t<q.orb)continue;
@@ -151,12 +165,12 @@ defineStage({
    }
    const R=plan.rounds[i];
    if(!took[i] && t<q.drop){
-    const k=R.orbs.findIndex((_,k)=>!orbGone(i,k)&&touchingOrb(roundOrb(i,k)));
-    if(k===0&&t>=guardUntil){feedback="Você encostou na bola vermelha sem bloquear: wipe. Só o tank pega, com a postura ativa.";return}
-    // The tank leaves the blue orbs to the others.
-    if(k===0||(k>0&&!plan.tank)){took[i]={k,at:t};$("score").textContent=scoreOrbs()}
+    const k=R.orbs.findIndex((_,k)=>!orbGone(i,k)&&touchingOrb(roundOrb(i,k))),red=R.reds.includes(k);
+    if(red&&t>=guardUntil){feedback="Você encostou na bola vermelha sem bloquear: wipe. Só quem bloqueia pega, com a postura ativa.";return}
+    // Whoever has a red orb leaves the blue ones to the others.
+    if(red||(k>=0&&!plan.tank)){took[i]={k,at:t};$("score").textContent=scoreOrbs()}
    }
-   if(plan.must && t>=q.drop && !took[i]){feedback=plan.tank?"A bola vermelha tocou o chão: wipe. Ela cai na frente do Ludra e o Gladiador a pega no ar, bloqueando.":"A sua bola azul tocou o chão: wipe. Pegue uma esfera azul livre no ar, pulando quando ela estiver baixa.";return}
+   if(plan.must && t>=q.drop && !took[i]){feedback=plan.tank?"A bola vermelha tocou o chão: wipe. Ela cai "+redWhere()+" e o "+redJob()+" a pega no ar, bloqueando.":"A sua bola azul tocou o chão: wipe. Pegue uma esfera azul livre no ar, pulando quando ela estiver baixa.";return}
    if(windContact(i,q,r,angle) && !safe){
     feedback="Um furacão alcançou você. Perto do Ludra as faixas se cruzam; afaste-se e pare entre duas delas.";return
    }
@@ -175,7 +189,7 @@ defineStage({
    else if(t>=q.breath)say(me?"Mira travada em VOCÊ · o cone está carregando, saia para o lado!":"Cone da baforada carregando na direção do aliado · saia dele antes de encher.");
    else if(t>=q.impact+eyeDelay)say(me?"Olhinho em VOCÊ · vire o Ludra para onde há menos aliados.":"Olhinho em um aliado · saia da linha entre ele e o Ludra.");
    else if(t>=q.impact)say("Furacões nos setores laranja!");
-   else say(took[i]?"Bola recolhida. Pare em um setor sem laranja.":plan.tank?"Urugugu · a bola VERMELHA está caindo na frente do Ludra: pegue com a postura ativa (Q). Memorize os setores laranja.":plan.must?"Urugugu · as bolas estão caindo: pegue uma AZUL livre quando ela chegar (nunca a vermelha). Memorize os setores laranja.":"Urugugu · as bolas não são do seu papel. Memorize os setores laranja e não encoste na vermelha.");
+   else say(took[i]?"Bola recolhida. Pare em um setor sem laranja.":plan.tank?"Urugugu · a bola VERMELHA está caindo "+redWhere()+": pegue com a postura ativa (Q). Memorize os setores laranja.":plan.must?"Urugugu · as bolas estão caindo: pegue uma AZUL livre quando ela chegar (nunca "+(plan.hard?"as vermelhas":"a vermelha")+"). Memorize os setores laranja.":"Urugugu · as bolas não são do seu papel. Memorize os setores laranja e não encoste "+(plan.hard?"nas vermelhas.":"na vermelha."));
   }
   if(t>=clawTell.up&&t<quickBolt.start)say("A garra do Ludra brilhou e subiu · vem o raio rápido, um círculo em cada jogador!");
   if(t>=quickBolt.start && t<quickBolt.impact){
@@ -220,7 +234,8 @@ defineStage({
   // The plume: a bright tapered column from his mouth down onto the floor ahead of him.
   const plume=shape(group,new THREE.CylinderGeometry(26,6,1,12,1,true),0xf1e4ff,.85);
   const plumeCore=shape(group,new THREE.CylinderGeometry(10,3,1,8,1,true),0xffffff,.95);
-  const lightning=Array.from({length:5},()=>({
+  // One circle per player: the trainee and up to five allies (Hard has one ally per orb).
+  const lightning=Array.from({length:orbSets.hard.count},()=>({
    edge:floor(group,new THREE.RingGeometry(quickBolt.radius-2,quickBolt.radius,64),0xffbf38,.9),
    fill:disc(quickBolt.radius,0xff9a24,.4),bolt:shape(group,new THREE.CylinderGeometry(2,16,125,7),0xdb9cff,.95),
    pool:disc(quickBolt.radius,0x9a3fe0,.55)
@@ -266,6 +281,7 @@ defineStage({
    }
    const targets=boltPoints();
    lightning.forEach(({edge,fill,bolt,pool},j)=>{
+    if(!targets[j]){edge.visible=fill.visible=pool.visible=bolt.visible=false;return}
     const {x:px,y:py}=targets[j];
     edge.visible=fill.visible=t>=quickBolt.start&&t<quickBolt.lock;
     pool.visible=t>=quickBolt.impact&&t<quickBolt.end;bolt.visible=t>=quickBolt.impact&&t<quickBolt.impact+.15;
@@ -313,4 +329,5 @@ defineStage({
 });
 defineDrill({id:"combo",stage:"urugugu",group:"Ludra no meio",name:"Urugugu, bolas e raio",
  summary:"Furacões em setores, bolas caindo, baforada com olhinho, raio rápido e explosão final.",
+ hard:"seis bolas, duas vermelhas (a da frente é do Gladiador, a da cauda do Melee DPS) e quatro azuis.",
  tags:["bolas","baforada","raio"]});

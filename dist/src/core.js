@@ -39,6 +39,11 @@ function defWord(){return hasGuard()?"a postura (Q)":"a esquiva perfeita (Shift 
 // A stance or a dodge's invulnerable moment blocks single hits.
 function shielded(){return t<guardUntil||t<dodgeUntil}
 
+// ---- Difficulty: Ludra Normal or Ludra Hard (user, 2026-12-01). Stages read it in reset(), once per
+// run, so a rewind replays the same mode. Hard only changes what the Hard recordings show; every other
+// mechanic stays as in Normal. ----
+function isHard(){return $("mode")?.value==="hard"}
+
 // ---- Run outcome and the message line. ----
 let tip="";
 // Shows `text` (plus the tornado status when a tornado drill runs) on the message line.

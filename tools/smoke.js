@@ -35,9 +35,12 @@ const only=process.argv[2]?process.argv[2].split(","):null;
  if(wrong.length){console.log("Treino desconhecido: "+wrong.join(", ")+" | Existem: "+known.join(", "));process.exit(1)}}
 for(const webgl of [true,false]){
  const g=boot(webgl),drills=vm.runInContext("DRILLS.map(d=>d.id)",g.sb).filter(d=>!only||only.includes(d));
- for(const drill of drills)for(const role of ["Ranged","Healer","Melee","Gladiador","Templar"]){
+ // Drills that change in Hard (they have a `hard` note) are played in both modes.
+ const hardOnes=vm.runInContext("DRILLS.filter(d=>d.hard).map(d=>d.id)",g.sb);
+ const runs=drills.flatMap(d=>hardOnes.includes(d)?[[d,"normal"],[d,"hard"]]:[[d,"normal"]]);
+ for(const [drill,mode] of runs)for(const role of ["Ranged","Healer","Melee","Gladiador","Templar"]){
   try{
-   g.el("drill").value=drill;g.el("role").value=role;
+   g.el("drill").value=drill;g.el("role").value=role;g.el("mode").value=mode;
    const r=rng(drill.length*31+role.length);let now=0,held=[];
    g.key("KeyN",true);g.key("KeyN",false);
    const end=vm.runInContext("stage.end()",g.sb);
@@ -55,9 +58,9 @@ for(const webgl of [true,false]){
    if(reached<end&&vm.runInContext("status",g.sb)!=="won")throw new Error(vm.runInContext("status+' '+feedback",g.sb)+" · a partida parou em "+reached.toFixed(1)+" s, antes do fim ("+end+" s)");
    g.key("KeyR",true);for(let f=0;f<60;f++){now+=1000/60;g.frame(now)}g.key("KeyR",false);
    for(let f=0;f<30;f++){now+=1000/60;g.frame(now)}
-  }catch(e){failures++;console.log("FALHOU",webgl?"3D":"2D",drill,role,"\n ",e.stack.split("\n").slice(0,4).join("\n  "))}
+  }catch(e){failures++;console.log("FALHOU",webgl?"3D":"2D",drill,mode,role,"\n ",e.stack.split("\n").slice(0,4).join("\n  "))}
  }
- console.log((webgl?"3D":"2D")+": "+drills.length+" treinos x 5 papéis jogados");
+ console.log((webgl?"3D":"2D")+": "+drills.length+" treinos ("+(runs.length-drills.length)+" também no Hard) x 5 papéis jogados");
 }
 if(failures){console.log(failures+" falha(s)");process.exit(1)}
 console.log("Tudo certo.");

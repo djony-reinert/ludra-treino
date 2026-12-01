@@ -1,5 +1,6 @@
 "use strict";
 // ---- Colour links: one mechanic for Zikel with colours, colours and pizza, and Ure's Area. ----
+// (Also the Hard red ring, below: the same kind of damage on every tick while two players are close.)
 // Every player is red or blue; a red player close to a blue one gets linked to them and the link hurts
 // on every tick, so the raid splits by colour. Link damage was cut 30% (user, 2026-11-30: in the game
 // nobody dies that fast). Range and tick interval are estimates.
@@ -18,4 +19,22 @@ function linkDamage(pairs,link,hurt){
  const mine=pairs.some(q=>q[2]);
  if(mine&&t>=link.next){link.next=t+LINK.tick;hurt(LINK.damage)}
  return mine;
+}
+
+// ---- Hard: the red ring (board). A thick red-orange ring follows some players for the whole board
+// (Hard recording 14-17-54, read by Claude and Codex, 2026-12-01: radius about half a tile, at least
+// three at once, not on everyone on that board). Anyone inside a marked player's ring hurts on every
+// tick (user, 2026-12-01: the raid takes damage when it stacks in the blue square). It is not a single
+// hit, so neither the stance nor a dodge stops it. Tick and damage per tick are estimates the user
+// approved (the recording's party bars drop 6 - 13% at a time while the raid stacks).
+const RING={radius:55,tick:LINK.tick,damage:10};
+// `people` = [{p, ring}], the trainee first: true while the trainee is inside someone's ring or someone
+// is inside the trainee's.
+function ringTouching(people){
+ const me=people[0];
+ return people.slice(1).some(q=>(me.ring||q.ring)&&Math.hypot(me.p.x-q.p.x,me.p.y-q.p.y)<RING.radius);
+}
+// Ticks ring damage while touching; `timer` is the stage's {next} (rewind state).
+function ringDamage(touching,timer,hurt){
+ if(touching&&t>=timer.next){timer.next=t+RING.tick;hurt(RING.damage)}
 }

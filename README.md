@@ -1,10 +1,22 @@
 # Treino de Ludra
 
-Treine as mecânicas do **Eternal Ludra (Normal)** de Aion 2 direto no navegador: Draupnir, Urugugu, tabuleiros, Zikel, cores e pizza, Ure's Area e mais. Escolha a sua classe (Ranged DPS, Healer, Melee DPS, Gladiador, Templar), escolha a mecânica e jogue. Tudo o que é aleatório muda a cada tentativa, e você pode voltar no tempo para repetir o trecho em que errou.
+Treine as mecânicas do **Eternal Ludra (Normal e Hard)** de Aion 2 direto no navegador: Draupnir, Urugugu, tabuleiros, Zikel, cores e pizza, Ure's Area e mais. Escolha a sua classe (Ranged DPS, Healer, Melee DPS, Gladiador, Templar), escolha a mecânica e jogue. Tudo o que é aleatório muda a cada tentativa, e você pode voltar no tempo para repetir o trecho em que errou.
 
 ### ▶ Jogar agora: **https://ludra-treino.vercel.app**
 
 Funciona no computador (teclado e mouse) e no celular (tela cheia, deitado, com joystick).
+
+### Ludra Hard
+
+No passo 1 da página escolha **Ludra: Normal** ou **Hard**. O Hard muda só o que as gravações do Hard mostram; o resto da luta fica igual ao Normal:
+
+| Mecânica | No Hard |
+|---|---|
+| Urugugu | Seis bolas: duas vermelhas (a da frente é do Gladiador, a da cauda do Melee DPS) e quatro azuis |
+| Zikel (todas as variantes) | Um círculo de raio em cada jogador a cada Zikel: segue você até o estouro, fica no chão e o raio cai logo depois (40% por círculo, somando). Shift vira esquiva |
+| Tabuleiros | Um anel vermelho segue 5 jogadores no primeiro tabuleiro e todos no segundo: quem fica dentro do anel de alguém toma dano a cada 0,4 s |
+
+O link também guarda o modo: `?treino=zikel&modo=hard`.
 
 ## Vídeos
 

@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="top">
- <span class="kicker">Aion 2 · Eternal Ludra (Normal)</span>
+ <span class="kicker" id="kicker">Aion 2 · Eternal Ludra (Normal)</span>
  <h1>Treino de Ludra</h1>
  <a class="source" href="https://github.com/djony-reinert/ludra-treino" target="_blank" rel="noopener">Código aberto no GitHub</a>
 </header>
@@ -19,12 +19,13 @@
    <h2><span class="num">1</span> Sua classe</h2>
    <div id="roles" class="chips" role="radiogroup" aria-label="Classe"></div>
    <p id="roleInfo" class="note"></p>
+   <div class="mode-row"><span class="mode-label">Ludra</span><div id="modes" class="chips" role="radiogroup" aria-label="Dificuldade"></div></div>
   </section>
   <section class="step">
    <h2><span class="num">2</span> Mecânica</h2>
    <div id="drills" class="drills" role="radiogroup" aria-label="Mecânica"></div>
   </section>
-  <input type="hidden" id="drill" value="zikel" autocomplete="off"><input type="hidden" id="role" value="Ranged" autocomplete="off">
+  <input type="hidden" id="drill" value="zikel" autocomplete="off"><input type="hidden" id="role" value="Ranged" autocomplete="off"><input type="hidden" id="mode" value="normal" autocomplete="off">
  </aside>
 
  <main class="play">

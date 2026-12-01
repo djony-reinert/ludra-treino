@@ -167,6 +167,24 @@ function numName(num){const s=slots.find(q=>q.num===num);return s?s.name:""}
 const cellOwner=Array(36).fill(0);
 function ownCells(){cellOwner.fill(0);for(const s of slots)cellOwner[s.cells[0]]=s.num}
 let boardHp,boardLocks,boardMine,boardTick,boardStruck,boardPlan;
+// ---- Hard: the red ring (src/mechanics/links.js) follows some players for the whole board, from the
+// moment the grid lights up until the blast. The user remembers five on the first board and everyone on
+// the second (2026-12-01; the recording shows at least three at once and someone beside a ringed player
+// without one). Which five is rolled per run, the trainee included.
+let boardHard=false,boardRinged=[],boardRing={next:0};
+function rollRings(){
+ const n=slots.length,all=Array.from({length:n},(_,k)=>k);
+ if(boardKind)return all.map(()=>true);
+ for(let k=n-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[all[k],all[j]]=[all[j],all[k]]}
+ const pick=new Set(all.slice(0,5));return all.map((_,k)=>pick.has(k));
+}
+// Slot index of ally a (the allies are every slot but the trainee's, in order).
+function allySlot(a){return a<boardPlan.me?a:a+1}
+// Everyone for the ring check, the trainee first: [{p, ring}].
+function ringPeople(){
+ return [{p:{x,y},ring:boardRinged[boardPlan.me]},...boardPlan.paths.map((_,a)=>({p:boardAllyAt(a,t),ring:boardRinged[allySlot(a)]}))];
+}
+function redRingsOn(){return boardHard&&t>=0&&t<board.blast}
 function cellCenter(i){
  return {x:center.x-boardHalf+(i%board.size+.5)*board.cell,y:center.y-boardHalf+(Math.floor(i/board.size)+.5)*board.cell};
 }
@@ -275,9 +293,10 @@ defineStage({
   if(boardCorners)slots.forEach(s=>{s.cells=cornerCells(s,2)});ownCells();
   const kind=boardKinds[boardKind];waves=wavesOf(boardKind);Object.assign(board,{cast:kind.cast,blast:kind.blast,end:kind.end});Object.assign(boardOrbs,kind.orbs);
   boardHp=100;boardLocks=waves.map(()=>null);boardMine=null;boardTick=0;boardStruck=0;boardPlan=buildBoard();
+  boardHard=isHard();boardRinged=rollRings();boardRing={next:0};
  },
- save:()=>({boardHp,boardLocks:boardLocks.map(p=>p&&{...p}),boardMine:boardMine&&{...boardMine},boardTick,boardStruck}),
- load(s){boardHp=s.boardHp;boardLocks=s.boardLocks.map(p=>p&&{...p});boardMine=s.boardMine&&{...s.boardMine};boardTick=s.boardTick;boardStruck=s.boardStruck},
+ save:()=>({boardHp,boardLocks:boardLocks.map(p=>p&&{...p}),boardMine:boardMine&&{...boardMine},boardTick,boardStruck,ring:boardRing.next}),
+ load(s){boardHp=s.boardHp;boardLocks=s.boardLocks.map(p=>p&&{...p});boardMine=s.boardMine&&{...s.boardMine};boardTick=s.boardTick;boardStruck=s.boardStruck;boardRing={next:s.ring}},
  intro:()=>boardCorners?(boardKind?"Segundo tabuleiro: cada dupla avança uma casa por círculo rumo à próxima quina, 9 e 0 trocam no meio, quem anda pela borda pega a bola da quina e todos terminam no quadrado azul.":"Tabuleiro: cada dupla avança uma casa por círculo rumo à próxima quina (sentido horário), 9 e 0 trocam no meio, ninguém pisa em casa vermelha e todos terminam no quadrado azul."):boardKind?"Segundo tabuleiro: um círculo na sua casa, quatro bolas azuis nas quinas, ondas do Ludra para pular e todos no quadrado azul no fim.":"O chão vira tabuleiro. Revele casas com os círculos, pegue uma bola azul e termine no quadrado azul.",
  score:scoreBoard,
  hp:()=>Math.max(0,Math.min(100,boardHp)),
@@ -318,6 +337,10 @@ defineStage({
   if(feedback)return;
   if(!boardKind&&t>=beam.from&&t<beam.to&&inBeam(x,y)&&!(cell===safe&&shown[safe])){feedback="A baforada do Ludra cortou o tabuleiro de quina a quina e pegou você. Ela mata na hora e não pode ser bloqueada.";return}
   shown=revealedCells();inBlue=cell===safe&&shown[safe];
+  // Hard: someone inside a red ring, the trainee's or another's, hurts on every tick (blue square too).
+  const ringTouch=redRingsOn()&&ringTouching(ringPeople());
+  if(ringTouch)ringDamage(true,boardRing,n=>hurtBoard(n,"Os anéis vermelhos zeraram sua vida. Ninguém pode ficar dentro do anel de outro jogador: espalhe-se e entre no quadrado azul só no fim."));
+  if(feedback)return;
   // Red tiles keep burning until the final blast (crossing them while Ludra charges still hurts).
   if(t<board.blast&&cell>=0&&shown[cell]&&cell!==safe&&t>=boardTick){
    boardTick=t+redTick.every;
@@ -333,37 +356,39 @@ defineStage({
    if(!shown[safe]){feedback=boardKind||boardCorners?"Ninguém revelou a casa azul: o círculo que devia cair nela era o seu, o do "+slots[boardPlan.me].name+" (a casa com moldura amarela).":"Ninguém revelou a casa azul: ela estava na sua fileira, a do "+slots[boardPlan.me].name+".";return}
    if(!inBlue){feedback="A explosão pegou você fora do quadrado azul.";return}
   }
+  const ringNote=!redRingsOn()?"":ringTouch?" · ANEL ENCOSTANDO, afaste-se!":boardRinged[boardPlan.me]?" · Anel vermelho em você: ninguém pode encostar.":"";
+  const tell=text=>say(text+ringNote);
   const wave=waves.find(w=>t>=w.start&&t<w.strike),goal=boardGoal(),me=slots[boardPlan.me];
   const rings=boardKinds[boardKind].rings,ringsOn=rings.length&&t>=rings[0]-.6&&!wavesDone();
   const route=boardKind&&me.holder?"Você anda pela borda: revele só a primeira casa, depois corra para a bola fora da sua quina e pegue no ar.":me.mid!=null?"9 e 0 trocam de fileira (um sobe, o outro desce) e depois esperam no quadrado azul.":"A cada círculo sua dupla avança uma casa escura rumo à próxima quina, lado a lado. Nunca pise em casa vermelha.";
   const jumpC=ringsOn&&!inBlue?" Patada do Ludra · pule as duas ondas!":"";
-  if(t>=board.cast)say(inBlue?"Fique dentro do quadrado azul até a explosão!":"Ludra carregando a explosão · corra para o quadrado azul!");
+  if(t>=board.cast)tell(inBlue?"Fique dentro do quadrado azul até a explosão!":"Ludra carregando a explosão · corra para o quadrado azul!");
   else if(boardCorners){
    const beamOn=!boardKind&&t>=beam.warn&&t<beam.to;
-   if(beamOn)say(t<beam.from?"Faixa laranja de quina a quina · a baforada vem por ali, saia da diagonal!":"Baforada do Ludra · mata na hora, não bloqueia!");
-   else if(t<waves[0].start)say("Você é o "+me.name+". Comece na casa "+me.name+". "+route);
-   else if(wave&&t>=wave.lock)say((inBlue?"Dentro do quadrado azul o raio não pega.":"O círculo soltou de você · saia de cima antes do raio!")+jumpC);
-   else if(wave&&goal>=0)say("Círculo em você · fique na casa com moldura amarela até ele soltar."+jumpC);
-   else if(needOrb&&!boardMine&&t>=boardOrbs.ground-2.5)say((boardKind?"Borda · pegue a bola azul fora da quina onde você começou!":"Borda · saia para a lateral, pegue a bola azul e depois vá para o quadrado azul!")+jumpC);
-   else if(wave)say((shown[safe]?"Último(s) círculo(s) · leve para dentro do quadrado azul, lá o raio não pega.":"Solte este círculo fora do tabuleiro.")+jumpC);
-   else say((goal>=0?"Avance para a casa com moldura amarela. "+route:"Vá para o quadrado azul sem pisar nas vermelhas.")+jumpC);
+   if(beamOn)tell(t<beam.from?"Faixa laranja de quina a quina · a baforada vem por ali, saia da diagonal!":"Baforada do Ludra · mata na hora, não bloqueia!");
+   else if(t<waves[0].start)tell("Você é o "+me.name+". Comece na casa "+me.name+". "+route);
+   else if(wave&&t>=wave.lock)tell((inBlue?"Dentro do quadrado azul o raio não pega.":"O círculo soltou de você · saia de cima antes do raio!")+jumpC);
+   else if(wave&&goal>=0)tell("Círculo em você · fique na casa com moldura amarela até ele soltar."+jumpC);
+   else if(needOrb&&!boardMine&&t>=boardOrbs.ground-2.5)tell((boardKind?"Borda · pegue a bola azul fora da quina onde você começou!":"Borda · saia para a lateral, pegue a bola azul e depois vá para o quadrado azul!")+jumpC);
+   else if(wave)tell((shown[safe]?"Último(s) círculo(s) · leve para dentro do quadrado azul, lá o raio não pega.":"Solte este círculo fora do tabuleiro.")+jumpC);
+   else tell((goal>=0?"Avance para a casa com moldura amarela. "+route:"Vá para o quadrado azul sem pisar nas vermelhas.")+jumpC);
   }
   else if(boardKind){
    const jump=ringsOn&&!inBlue?" Patada do Ludra · pata direita e depois esquerda, pule as duas ondas!":"";
-   if(t<waves[0].start)say("Segundo tabuleiro · você é o "+me.num+" ("+me.label+"). O primeiro círculo vai na casa "+me.num+".");
-   else if(wave&&t>=wave.lock)say((inBlue?"Dentro do quadrado azul o raio não pega.":"O círculo soltou de você · saia de cima antes do raio!")+jump);
-   else if(wave&&goal>=0)say("Círculo em você · leve-o para a casa com moldura amarela.");
-   else if(needOrb&&!boardMine)say("Healer · sua bola azul cai fora do tabuleiro, na quina mais perto de você. Vá para lá!"+jump);
-   else if(wave)say((shown[safe]?"Solte este círculo fora do tabuleiro ou fique dentro do quadrado azul.":"Solte este círculo fora do tabuleiro.")+jump);
-   else say((shown[safe]?"Vá para o quadrado azul por fora, evitando as casas vermelhas.":"Casas vermelhas dão dano.")+jump);
+   if(t<waves[0].start)tell("Segundo tabuleiro · você é o "+me.num+" ("+me.label+"). O primeiro círculo vai na casa "+me.num+".");
+   else if(wave&&t>=wave.lock)tell((inBlue?"Dentro do quadrado azul o raio não pega.":"O círculo soltou de você · saia de cima antes do raio!")+jump);
+   else if(wave&&goal>=0)tell("Círculo em você · leve-o para a casa com moldura amarela.");
+   else if(needOrb&&!boardMine)tell("Healer · sua bola azul cai fora do tabuleiro, na quina mais perto de você. Vá para lá!"+jump);
+   else if(wave)tell((shown[safe]?"Solte este círculo fora do tabuleiro ou fique dentro do quadrado azul.":"Solte este círculo fora do tabuleiro.")+jump);
+   else tell((shown[safe]?"Vá para o quadrado azul por fora, evitando as casas vermelhas.":"Casas vermelhas dão dano.")+jump);
   }
-  else if(t>=beam.warn&&t<beam.to)say(t<beam.from?"Faixa laranja de quina a quina · a baforada vem por ali, saia da diagonal!":"Baforada do Ludra · mata na hora, não bloqueia!");
-  else if(wave&&t>=wave.lock)say("O círculo soltou de você · saia de cima antes do raio!");
-  else if(wave)say(goal>=0?"Círculo em você · leve-o para a casa com moldura amarela.":needOrb&&!boardMine?"Solte este círculo fora do tabuleiro e espere a bola azul na lateral.":"Sem casa nesta rodada · solte o círculo fora do tabuleiro ou numa casa já vermelha.");
-  else if(t<waves[0].start)say("Você é o "+me.num+" ("+me.label+"). Comece na casa "+me.num+" e siga em linha reta, uma casa por círculo.");
-  else if(needOrb&&!boardMine&&t>=waves[0].strike&&goal<0)say("Healer · vá para a lateral e pegue a bola azul quando ela cair.");
-  else if(shown[safe]&&goal<0)say("Vá para o quadrado azul por fora, evitando as casas vermelhas.");
-  else say("Casas vermelhas dão dano. Prepare o próximo círculo na casa seguinte da sua fileira.");
+  else if(t>=beam.warn&&t<beam.to)tell(t<beam.from?"Faixa laranja de quina a quina · a baforada vem por ali, saia da diagonal!":"Baforada do Ludra · mata na hora, não bloqueia!");
+  else if(wave&&t>=wave.lock)tell("O círculo soltou de você · saia de cima antes do raio!");
+  else if(wave)tell(goal>=0?"Círculo em você · leve-o para a casa com moldura amarela.":needOrb&&!boardMine?"Solte este círculo fora do tabuleiro e espere a bola azul na lateral.":"Sem casa nesta rodada · solte o círculo fora do tabuleiro ou numa casa já vermelha.");
+  else if(t<waves[0].start)tell("Você é o "+me.num+" ("+me.label+"). Comece na casa "+me.num+" e siga em linha reta, uma casa por círculo.");
+  else if(needOrb&&!boardMine&&t>=waves[0].strike&&goal<0)tell("Healer · vá para a lateral e pegue a bola azul quando ela cair.");
+  else if(shown[safe]&&goal<0)tell("Vá para o quadrado azul por fora, evitando as casas vermelhas.");
+  else tell("Casas vermelhas dão dano. Prepare o próximo círculo na casa seguinte da sua fileira.");
   if(t>=board.end&&height()===0)win("Tabuleiro superado!");
  },
  scene(scene){
@@ -384,6 +409,9 @@ defineStage({
   const puddles=Array.from({length:slots.length},()=>({
    edge:floor(group,ring,0xffffff,.95,6),fill:floor(group,circle,0xffffff,.4,5),bolt:shape(group,new THREE.CylinderGeometry(3,18,260,7),0xdb9cff,.95,10)
   }));
+  // Hard: the thick red-orange ring around each marked player.
+  const ringGeo=new THREE.RingGeometry(RING.radius-9,RING.radius,48);
+  const rings=Array.from({length:slots.length},()=>floor(group,ringGeo,0xff2b2b,.9,7));
   const span=2*beam.perch+200;
   const band=floor(group,new THREE.PlaneGeometry(span,2*beam.half),0xffa94c,.5,3);
   const ray=shape(group,new THREE.CylinderGeometry(34,34,span,16,1,true),0xcff4ff,.75,10);
@@ -422,6 +450,8 @@ defineStage({
    band.rotation.z=-Math.atan2(d.y,d.x);band.material.color.set(firing?0x9fe8ff:0xffa94c);band.material.opacity=firing?.45:.5;
    ray.visible=!boardKind&&firing;ray.position.set(center.x+d.x*mid,60,center.y+d.y*mid);
    ray.quaternion.setFromUnitVectors(up,new THREE.Vector3(d.x,0,d.y));
+   const people=redRingsOn()?ringPeople():[];
+   rings.forEach((m,j)=>{const q=people[j];m.visible=!!q&&q.ring;if(m.visible){m.position.set(q.p.x,2.6,q.p.y);m.material.opacity=.75+.2*Math.sin(t*7+j)}});
    let a=0;
    slots.forEach((s,n)=>{
     const me=n===boardPlan.me,p=me?{x,y}:boardAllyAt(a++,t);
@@ -451,6 +481,7 @@ defineStage({
    if(t<w.strike){ring2D(p.x,p.y,puddle.radius,t>=w.lock?"#ff7a1c":"#e3a700");ellipse(p.x,sy(p.y),fill,fill*.7,"#ff9a2477")}
    else ring2D(p.x,p.y,puddle.radius,"#7a2fc0","#a64be399");
   }
+  if(redRingsOn())for(const q of ringPeople())if(q.ring)ring2D(q.p.x,q.p.y,RING.radius,"#ff2b2b");
   let a=0;
   slots.forEach((s,n)=>{
    const me=n===boardPlan.me,p=me?{x,y}:boardAllyAt(a++,t);
@@ -460,13 +491,17 @@ defineStage({
 });
 defineDrill({id:"board",card:"board",variant:"Plano das quinas",stage:"board",group:"Tabuleiro",name:"Tabuleiro",options:{kind:0,corners:true},
  summary:"Plano das quinas: cada dupla revela uma casa por círculo; baforada de quina a quina; bolas nas laterais; todos no quadrado azul.",
+ hard:"um anel vermelho segue 5 jogadores sorteados (pode ser você) durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
  tags:["círculos","bolas","casa azul"]});
 defineDrill({id:"boardL",card:"board",variant:"Colunas (antigo)",stage:"board",group:"Tabuleiro",name:"Tabuleiro em colunas",options:{kind:0,corners:false},
  summary:"O plano antigo: cada um segue a própria coluna, uma casa por círculo.",
+ hard:"um anel vermelho segue 5 jogadores sorteados (pode ser você) durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
  tags:["plano antigo"]});
 defineDrill({id:"board2",card:"board2",variant:"Plano das quinas",stage:"board",group:"Segundo tabuleiro",name:"Segundo tabuleiro",options:{kind:1,corners:true},
  summary:"Mais difícil: quatro bolas nas quinas, ondas de patada para pular e o quadrado azul no fim.",
+ hard:"todo mundo tem um anel vermelho durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
  tags:["bolas","ondas","casa azul"]});
 defineDrill({id:"board2L",card:"board2",variant:"Colunas (antigo)",stage:"board",group:"Segundo tabuleiro",name:"Segundo tabuleiro em colunas",options:{kind:1,corners:false},
  summary:"O segundo tabuleiro com o plano antigo das colunas.",
+ hard:"todo mundo tem um anel vermelho durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
  tags:["plano antigo"]});
