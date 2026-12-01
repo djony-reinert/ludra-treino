@@ -180,9 +180,14 @@ function rollRings(){
 }
 // Slot index of ally a (the allies are every slot but the trainee's, in order).
 function allySlot(a){return a<boardPlan.me?a:a+1}
+// The ring goes away while its player stands inside the revealed blue square (recording 14-17-54:
+// the Templar steps into it at 21.6 s and his ring fades out by 21.8 s, while the cleric outside keeps
+// hers), and the blue square shields from everything (user), so nobody inside is hurt by a ring.
+function inBlueAt(p){return cellAt(p.x,p.y)===boardPlan.safe&&revealedCells()[boardPlan.safe]}
 // Everyone for the ring check, the trainee first: [{p, ring}].
 function ringPeople(){
- return [{p:{x,y},ring:boardRinged[boardPlan.me]},...boardPlan.paths.map((_,a)=>({p:boardAllyAt(a,t),ring:boardRinged[allySlot(a)]}))];
+ const person=(p,marked)=>({p,ring:marked&&!inBlueAt(p)});
+ return [person({x,y},boardRinged[boardPlan.me]),...boardPlan.paths.map((_,a)=>person(boardAllyAt(a,t),boardRinged[allySlot(a)]))];
 }
 function redRingsOn(){return boardHard&&t>=0&&t<board.blast}
 function cellCenter(i){
@@ -337,9 +342,10 @@ defineStage({
   if(feedback)return;
   if(!boardKind&&t>=beam.from&&t<beam.to&&inBeam(x,y)&&!(cell===safe&&shown[safe])){feedback="A baforada do Ludra cortou o tabuleiro de quina a quina e pegou você. Ela mata na hora e não pode ser bloqueada.";return}
   shown=revealedCells();inBlue=cell===safe&&shown[safe];
-  // Hard: someone inside a red ring, the trainee's or another's, hurts on every tick (blue square too).
-  const ringTouch=redRingsOn()&&ringTouching(ringPeople());
-  if(ringTouch)ringDamage(true,boardRing,n=>hurtBoard(n,"Os anéis vermelhos zeraram sua vida. Ninguém pode ficar dentro do anel de outro jogador: espalhe-se e entre no quadrado azul só no fim."));
+  // Hard: someone inside a red ring, the trainee's or another's, hurts on every tick (not inside the
+  // blue square: the ring goes away there and the square shields from everything).
+  const ringTouch=redRingsOn()&&!inBlue&&ringTouching(ringPeople());
+  if(ringTouch)ringDamage(true,boardRing,n=>hurtBoard(n,"Os anéis vermelhos zeraram sua vida. Ninguém pode ficar dentro do anel de outro jogador: espalhe-se. Dentro do quadrado azul o anel some e não dá dano."));
   if(feedback)return;
   // Red tiles keep burning until the final blast (crossing them while Ludra charges still hurts).
   if(t<board.blast&&cell>=0&&shown[cell]&&cell!==safe&&t>=boardTick){
@@ -356,7 +362,7 @@ defineStage({
    if(!shown[safe]){feedback=boardKind||boardCorners?"Ninguém revelou a casa azul: o círculo que devia cair nela era o seu, o do "+slots[boardPlan.me].name+" (a casa com moldura amarela).":"Ninguém revelou a casa azul: ela estava na sua fileira, a do "+slots[boardPlan.me].name+".";return}
    if(!inBlue){feedback="A explosão pegou você fora do quadrado azul.";return}
   }
-  const ringNote=!redRingsOn()?"":ringTouch?" · ANEL ENCOSTANDO, afaste-se!":boardRinged[boardPlan.me]?" · Anel vermelho em você: ninguém pode encostar.":"";
+  const ringNote=!redRingsOn()||inBlue?"":ringTouch?" · ANEL ENCOSTANDO, afaste-se!":boardRinged[boardPlan.me]?" · Anel vermelho em você: ninguém pode encostar (no quadrado azul ele some).":"";
   const tell=text=>say(text+ringNote);
   const wave=waves.find(w=>t>=w.start&&t<w.strike),goal=boardGoal(),me=slots[boardPlan.me];
   const rings=boardKinds[boardKind].rings,ringsOn=rings.length&&t>=rings[0]-.6&&!wavesDone();
@@ -491,17 +497,17 @@ defineStage({
 });
 defineDrill({id:"board",card:"board",variant:"Plano das quinas",stage:"board",group:"Tabuleiro",name:"Tabuleiro",options:{kind:0,corners:true},
  summary:"Plano das quinas: cada dupla revela uma casa por círculo; baforada de quina a quina; bolas nas laterais; todos no quadrado azul.",
- hard:"um anel vermelho segue 5 jogadores sorteados (pode ser você) durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
+ hard:"um anel vermelho segue 5 jogadores sorteados (pode ser você) durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s; dentro do quadrado azul o anel some.",
  tags:["círculos","bolas","casa azul"]});
 defineDrill({id:"boardL",card:"board",variant:"Colunas (antigo)",stage:"board",group:"Tabuleiro",name:"Tabuleiro em colunas",options:{kind:0,corners:false},
  summary:"O plano antigo: cada um segue a própria coluna, uma casa por círculo.",
- hard:"um anel vermelho segue 5 jogadores sorteados (pode ser você) durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
+ hard:"um anel vermelho segue 5 jogadores sorteados (pode ser você) durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s; dentro do quadrado azul o anel some.",
  tags:["plano antigo"]});
 defineDrill({id:"board2",card:"board2",variant:"Plano das quinas",stage:"board",group:"Segundo tabuleiro",name:"Segundo tabuleiro",options:{kind:1,corners:true},
  summary:"Mais difícil: quatro bolas nas quinas, ondas de patada para pular e o quadrado azul no fim.",
- hard:"todo mundo tem um anel vermelho durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
+ hard:"todo mundo tem um anel vermelho durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s; dentro do quadrado azul o anel some.",
  tags:["bolas","ondas","casa azul"]});
 defineDrill({id:"board2L",card:"board2",variant:"Colunas (antigo)",stage:"board",group:"Segundo tabuleiro",name:"Segundo tabuleiro em colunas",options:{kind:1,corners:false},
  summary:"O segundo tabuleiro com o plano antigo das colunas.",
- hard:"todo mundo tem um anel vermelho durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s, inclusive no quadrado azul.",
+ hard:"todo mundo tem um anel vermelho durante todo o tabuleiro: quem fica dentro do anel de alguém toma dano a cada 0,4 s; dentro do quadrado azul o anel some.",
  tags:["plano antigo"]});

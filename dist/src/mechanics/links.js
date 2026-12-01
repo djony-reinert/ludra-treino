@@ -24,9 +24,10 @@ function linkDamage(pairs,link,hurt){
 // ---- Hard: the red ring (board). A thick red-orange ring follows some players for the whole board
 // (Hard recording 14-17-54, read by Claude and Codex, 2026-12-01: radius about half a tile, at least
 // three at once, not on everyone on that board). Anyone inside a marked player's ring hurts on every
-// tick (user, 2026-12-01: the raid takes damage when it stacks in the blue square). It is not a single
+// tick. Inside the revealed blue square the ring goes away (same recording; user, 2026-12-01), so the
+// stack in the square is safe; the stage decides who still has a ring. It is not a single
 // hit, so neither the stance nor a dodge stops it. Tick and damage per tick are estimates the user
-// approved (the recording's party bars drop 6 - 13% at a time while the raid stacks).
+// approved (the recording's party bars drop 6 - 13% at a time as the raid closes in on the square).
 const RING={radius:55,tick:LINK.tick,damage:10};
 // `people` = [{p, ring}], the trainee first: true while the trainee is inside someone's ring or someone
 // is inside the trainee's.
